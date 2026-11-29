@@ -91,6 +91,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .help{padding:20px}
 .help ol{padding-left:1.2em}
 /* Testat-Trainer */
+.prog{margin:12px 12px 0;padding:14px;border-radius:12px;background:var(--rowsel);border:1px solid var(--line)}
+.prog .pt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.prog .pt>b{white-space:nowrap}
+.prog .pt b{font-size:17px}.prog .pt span{font-size:15px;font-variant-numeric:tabular-nums}
+.prog .pb{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin:10px 0 8px}
+.prog .pb i{display:block;height:100%}.prog .pb .g{background:#228b22}.prog .pb .r{background:#c3332a}
+.prog .pl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;opacity:.8}
+.prog .pl span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--line)}
+.prog .pl .g::before{background:#228b22}.prog .pl .r::before{background:#c3332a}
+.prog .ph{margin-top:8px;font-size:14px;font-weight:600}
 .ttb{display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:12px 12px 4px;padding:14px;border-radius:12px;background:var(--rowsel);border:1px solid var(--line);text-align:left}
 .ttb .ic{font-size:26px}
 .ttb b{display:block;font-size:16px}
@@ -128,6 +137,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <section id="decks" class="view on">
   <div class="nav"><button class="nb" id="appback" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>BWIssen</button><span class="nb" id="appsp"></span><h1>Stapel</h1><button class="nb r" id="toHelp">Hilfe</button></div>
   <div class="main">
+    <div class="prog" id="prog"></div>
     <button class="ttb" id="toTT"><span class="ic">🎯</span><span><b>Testat-Trainer</b><small>Erklärkarten, Fragen üben, Probetest 10 Min</small></span></button>
     <div class="dl-head"><div>Stapel</div><span class="c-new">Neu</span><span class="c-learn">Lern.</span><span class="c-due">Fällig</span></div>
     <div id="list"></div>
@@ -257,6 +267,13 @@ function renderDecks() {
   DECKS.forEach((d, i) => row(d.name, S.sel.includes(i) ? counts([i]) : { nw: 0, learn: 0, due: 0 }, "child", () => openOver(i), !S.sel.includes(i)));
   const n = dayNum(EXAM) - today();
   const seen = CARDS.filter(c => st(c)).length;
+  const ok = CARDS.filter(c => st(c) && !st(c).lrn && st(c).box >= 1).length, wip = seen - ok, N = CARDS.length;
+  const tc = counts(all), todo = tc.nw + tc.learn + tc.due, pc = Math.round(ok / N * 100);
+  try { localStorage.setItem("bkt-total", JSON.stringify(pc)); localStorage.setItem("bkt-stat", JSON.stringify({ ok, seen, n: N })); } catch (e) {}
+  $("#prog").innerHTML = `<div class="pt"><b>Dein Fortschritt</b><span><b>${ok}</b> von ${N} Karten gewusst (${pc}&nbsp;%)</span></div>
+    <div class="pb"><i class="g" style="width:${ok / N * 100}%"></i><i class="r" style="width:${wip / N * 100}%"></i></div>
+    <div class="pl"><span class="g">gewusst ${ok}</span><span class="r">noch unsicher ${wip}</span><span>neu ${N - seen}</span></div>
+    <div class="ph">${todo ? `Heute noch ${todo} ${todo === 1 ? "Karte" : "Karten"} dran` : "Für heute alles erledigt 🎉"}</div>`;
   $("#days").textContent = (n > 1 ? `Noch ${n} Tage bis zum Testat am 02.12.` : n === 1 ? "Morgen ist das Testat!" : n === 0 ? "Heute ist das Testat. Viel Erfolg!" : "Testat vorbei.") + ` ${seen} von ${CARDS.length} Karten schon gesehen.`;
 }
 

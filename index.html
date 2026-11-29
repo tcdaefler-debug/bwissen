@@ -103,6 +103,7 @@ button.streak{border:0;font:inherit;cursor:pointer}.streak{display:flex;align-it
 .tile .ico.logo{background:none!important;border:0!important;padding:0}.tile .ico.logo svg{width:100%;height:100%}.tile.soon .ico.logo{opacity:.55;filter:saturate(.6);box-shadow:none}
 .tile b{font-family:var(--f-display);font-weight:600;font-size:1.2rem;line-height:1.2;display:block}
 .tile small{display:block;color:var(--muted);font-size:.85rem;margin-top:2px}
+.tile small.t-note{color:var(--c);font-weight:700;margin-top:6px}
 .tile .foot{margin-top:auto}
 .tile .foot,.bar{display:block}
 .bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--c) 18%,#fff);overflow:hidden}
@@ -768,7 +769,8 @@ const MODULES=[
   {id:"baustoffkunde",prefix:"bk-",name:"Baustoffkunde",sub:"Baustoffe und ihre Kenngrößen",color:"#b4442f",file:"modul-baustoffkunde.html",exam:"2027-01-21",time:"08:00",
    progress(){return Math.min(1,(+store.get("bk-total",0)||0)/100)}},
   {id:"bktestat",name:"BK-Testat",sub:"Karteikarten und Probetest",color:"#b4442f",file:"karteikarten/index.html",exam:"2026-12-02",time:"08:00",
-   progress(){return 0}},
+   progress(){return Math.min(1,(+store.get("bkt-total",0)||0)/100)},
+   note(){const s=store.get("bkt-stat",null);return s&&s.n?`${s.ok} von ${s.n} Karten gewusst`:"59 Karteikarten, noch nicht angefangen"}},
   {id:"mechanik",prefix:"tm-",name:"Technische Mechanik",sub:"Statik",color:"#7048e8",file:"modul-mechanik.html",exam:"2027-01-29",time:"08:00",
    progress(){return Math.min(1,(+store.get("tm-total",0)||0)/100)}}
 ];
@@ -786,7 +788,7 @@ function tile(m){
   const b=document.createElement("button");b.type="button";b.className="tile"+(m.soon?" soon":"")+(!m.file&&!m.soon?" wait":"");
   b.style.setProperty("--c",m.color||"#9aa3b5");
   b.innerHTML=`<span class="t-top">${LOGOS[m.id]?`<span class="ico logo">${LOGOS[m.id]}</span>`:`<span class="ico"><svg class="i"><use href="#${m.icon||"i-plus"}"/></svg></span>`}${m.exam?cdHtml(m.exam+"T"+(m.time||"08:00")):""}</span>
-    <span class="t-b"><b>${m.name}</b><small>${m.sub||""}</small>${m.file?"":`<span class="chip">${m.soon?"kommt bald":"In Arbeit"}</span>`}</span>`;
+    <span class="t-b"><b>${m.name}</b><small>${m.sub||""}</small>${m.note?`<small class="t-note">${(()=>{try{return m.note()}catch(e){return ""}})()}</small>`:""}${m.file?"":`<span class="chip">${m.soon?"kommt bald":"In Arbeit"}</span>`}</span>`;
   b.setAttribute("aria-label",m.name+(m.exam?", Klausur am "+fmtDate(m.exam):""));
   if(m.soon){b.setAttribute("aria-disabled","true");b.tabIndex=-1}
   else b.onclick=()=>{location.hash=m.id};
@@ -909,7 +911,7 @@ function streak(){
 }
 
 /* Fortschritt im Konto sichern (für angemeldete Nutzer mit Schreibrecht), sonst nur auf diesem Gerät */
-const LIVE_RX=/^(bf-|app-|vwl-|bp-|bk-|tm-)/,SYNC_RX=/^(bf-|app-|vwl-|bp-|bk-|tm-|prof-)/;
+const LIVE_RX=/^(bf-|app-|vwl-|bp-|bk-|tm-|bkt-|bkkarten-)/,SYNC_RX=/^(bf-|app-|vwl-|bp-|bk-|tm-|bkt-|bkkarten-|prof-)/;
 function snap(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(SYNC_RX.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o}
 let SDOC=null,lastJSON="",pushing=false;
 async function push(){if(!SDOC||pushing)return;const d=snap(),j=JSON.stringify(d);if(j===lastJSON)return;pushing=true;
