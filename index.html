@@ -769,8 +769,8 @@ const MODULES=[
   {id:"baustoffkunde",prefix:"bk-",name:"Baustoffkunde",sub:"Baustoffe und ihre Kenngrößen",color:"#b4442f",file:"modul-baustoffkunde.html",exam:"2027-01-21",time:"08:00",
    progress(){return Math.min(1,(+store.get("bk-total",0)||0)/100)}},
   {id:"bktestat",name:"BK-Testat",sub:"Karteikarten und Probetest",color:"#b4442f",file:"karteikarten/index.html",exam:"2026-12-02",time:"08:00",
-   progress(){return Math.min(1,(+store.get("bkt-total",0)||0)/100)},
-   note(){const s=store.get("bkt-stat",null);return s&&s.n?`${s.ok} von ${s.n} Karten gewusst`:"59 Karteikarten, noch nicht angefangen"}},
+   progress(){const r=store.get("bkt-ready",null);return Math.min(1,(+(r!==null?r:store.get("bkt-total",0))||0)/100)},
+   note(){const s=store.get("bkt-stat",null),r=store.get("bkt-ready",null);return s&&s.n?`${r!==null?r+" % vorbereitet · ":""}${s.ok} von ${s.n} Karten gewusst`:"Karteikarten und Probetest, noch nicht angefangen"}},
   {id:"mechanik",prefix:"tm-",name:"Technische Mechanik",sub:"Statik",color:"#7048e8",file:"modul-mechanik.html",exam:"2027-01-29",time:"08:00",
    progress(){return Math.min(1,(+store.get("tm-total",0)||0)/100)}}
 ];

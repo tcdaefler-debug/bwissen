@@ -106,7 +106,23 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .ttb small{color:var(--muted);font-size:13px}
 .ttmenu{padding:16px 12px;display:grid;gap:10px}
 .ttmenu .ttb{width:100%;margin:0;background:var(--row)}
-.best{color:var(--muted);font-size:14px;padding:4px 14px}
+.best{color:var(--muted);font-size:14px;padding:4px 2px}
+.rdy{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line);color:inherit;font:inherit}
+.rdn{font-size:30px;font-weight:800;color:#228b22;font-variant-numeric:tabular-nums;white-space:nowrap}.rdn.big{font-size:40px}
+.rdy b,.st-top b{display:block;font-size:16px}.rdy small,.st-top small{display:block;font-size:13px;opacity:.7;margin-top:2px}
+#stand{padding:6px 12px 30px}#stand h3{font-size:15px;text-transform:uppercase;letter-spacing:.03em;opacity:.7;margin:22px 2px 8px}
+.st-top{display:flex;align-items:center;gap:14px}#stand .pb{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin:12px 0 4px}#stand .pb i{background:#228b22}
+.st-tip{font-size:14px;margin:10px 2px 0}
+.st-l{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--row)}
+.st-r{display:grid;grid-template-columns:1fr 70px 86px;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit}.st-r:last-child{border-bottom:0}
+.st-n b{display:block;font-size:15px}.st-n small{display:block;font-size:12px;opacity:.65}
+.st-b{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.st-b i{display:block;height:100%}
+.st-b .gut{background:#228b22}.st-b .mit{background:#e0a100}.st-b .sch{background:#c3332a}.st-b .neu{background:transparent}
+.st-tag{font-size:12px;font-weight:700;text-align:right}.st-tag.gut{color:#228b22}.st-tag.mit{color:#b07d00}.st-tag.sch{color:#c3332a}.st-tag.neu{opacity:.5;font-weight:400}
+.st-h{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--row);margin-top:8px}
+.st-h div{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}.st-h div:last-child{border-bottom:0}
+.st-h b.gut{color:#228b22}.st-h b.sch{color:#c3332a}
+
 .ex{padding:16px}
 .exc{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--row)}
 .exc .tp{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
@@ -194,7 +210,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     <button class="ttb" id="goEx"><span class="ic">💡</span><span><b>Erklärkarten</b><small>Die 7 Themen kurz mit Bild, 5 Minuten</small></span></button>
     <button class="ttb" id="goMc"><span class="ic">🎯</span><span><b>Fragen üben</b><small>Ankreuzen (auch mehrere richtig), prüfen, mit Erklärung</small></span></button>
     <button class="ttb" id="goPt"><span class="ic">⏱️</span><span><b>Probetest: 10 Minuten</b><small>10 Fragen, Zeit läuft, danach Auswertung</small></span></button>
-    <p class="best" id="best"></p>
+    <div id="stand"></div>
   </div>
 </section>
 <section id="ex" class="view">
@@ -278,10 +294,14 @@ function renderDecks() {
   const ok = CARDS.filter(c => st(c) && !st(c).lrn && st(c).box >= 1).length, wip = seen - ok, N = CARDS.length;
   const tc = counts(all), todo = tc.nw + tc.learn + tc.due, pc = Math.round(ok / N * 100);
   try { localStorage.setItem("bkt-total", JSON.stringify(pc)); localStorage.setItem("bkt-stat", JSON.stringify({ ok, seen, n: N })); } catch (e) {}
-  $("#prog").innerHTML = `<div class="pt"><b>Dein Fortschritt</b><span><b>${ok}</b> von ${N} Karten gewusst (${pc}&nbsp;%)</span></div>
+  const rd = readiness();
+  try { localStorage.setItem("bkt-ready", JSON.stringify(rd)); } catch (e) {}
+  $("#prog").innerHTML = `<button class="rdy" id="rdyGo"><span class="rdn">${rd}&nbsp;%</span><span><b>fürs Testat vorbereitet</b><small>Aus Karteikarten und Testfragen. Tippen für Stärken, Schwächen und Verlauf ›</small></span></button>
+    <div class="pt"><b>Dein Fortschritt</b><span><b>${ok}</b> von ${N} Karten gewusst (${pc}&nbsp;%)</span></div>
     <div class="pb"><i class="g" style="width:${ok / N * 100}%"></i><i class="r" style="width:${wip / N * 100}%"></i></div>
     <div class="pl"><span class="g">gewusst ${ok}</span><span class="r">noch unsicher ${wip}</span><span>neu ${N - seen}</span></div>
     <div class="ph">${todo ? `Heute noch ${todo} ${todo === 1 ? "Karte" : "Karten"} dran` : "Für heute alles erledigt 🎉"}</div>`;
+  $("#rdyGo").onclick = renderTT;
   $("#days").textContent = (n > 1 ? `Noch ${n} Tage bis zum Testat am 02.12.` : n === 1 ? "Morgen ist das Testat!" : n === 0 ? "Heute ist das Testat. Viel Erfolg!" : "Testat vorbei.") + ` ${seen} von ${CARDS.length} Karten schon gesehen.`;
 }
 
@@ -398,9 +418,44 @@ const SVG = {
 const TKEY = "bkkarten-test-v1";
 let T = (() => { try { return JSON.parse(localStorage.getItem(TKEY)) || {}; } catch (e) { return {}; } })();
 const tsave = () => { try { localStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) {} };
+const TOPICS = ["Kenngrößen", "Ziegel", "Porenbeton", "Stahl", "Holz", "Dämmstoffe", "Mörtel"];
+const dkey = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function logAns(qi, ok) {
+  T.q = T.q || {}; const s = T.q[qi] || { n: 0, ok: 0 }; s.n++; if (ok) s.ok++; s.last = ok ? 1 : 0; T.q[qi] = s;
+  T.days = T.days || {}; const k = dkey(), d = T.days[k] || { n: 0, ok: 0 }; d.n++; if (ok) d.ok++; T.days[k] = d;
+  tsave();
+}
+function topicStats() {
+  const Q = T.q || {};
+  return TOPICS.map((tp, i) => {
+    const qs = MC.map((q, k) => q[0] === tp ? k : -1).filter(k => k >= 0);
+    const seen = qs.filter(k => Q[k]), right = qs.filter(k => Q[k] && Q[k].last);
+    const cs = CARDS.filter(c => c.t === i), known = cs.filter(c => st(c) && !st(c).lrn && st(c).box >= 1).length;
+    const mc = qs.length ? right.length / qs.length : 0, card = cs.length ? known / cs.length : 0;
+    return { i, tp, name: DECKS[i] ? DECKS[i].name : tp, nq: qs.length, seen: seen.length, right: right.length, nc: cs.length, known, mc, card, score: 0.6 * mc + 0.4 * card };
+  });
+}
+function readiness() { const ts = topicStats(); return Math.round(ts.reduce((a, t) => a + t.score, 0) / ts.length * 100); }
+function fmtD(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" }); }
 function renderTT() {
-  const h = T.hist || [];
-  $("#best").textContent = h.length ? `Probetests: ${h.length} · bester: ${Math.max(...h)} % · letzter: ${h[h.length - 1]} %` : "Noch kein Probetest gemacht. Ab 60 % bist du gut dabei.";
+  const ts = topicStats(), rd = readiness();
+  const lab = t => t.seen + t.known < 4 ? ["neu", t.seen + t.known ? "kaum geübt" : "noch nicht geübt"] : t.score >= 0.75 ? ["gut", "Stärke"] : t.score < 0.4 ? ["sch", "Schwäche"] : ["mit", "geht so"];
+  const weak = ts.filter(t => t.score < 0.4).sort((a, b) => a.score - b.score).slice(0, 3);
+  let h = `<div class="st-top"><div class="rdn big">${rd}&nbsp;%</div><div><b>fürs Testat vorbereitet</b><small>60 % zählen die Testfragen (zuletzt richtig beantwortet), 40 % die gewussten Karteikarten.</small></div></div>
+    <div class="pb"><i class="g" style="width:${rd}%"></i></div>`;
+  if (weak.length) h += `<p class="st-tip">Üb als Nächstes: <b>${weak.map(t => esc(t.tp)).join(", ")}</b>. Tipp auf ein Thema, um nur dessen Fragen zu üben.</p>`;
+  h += `<h3>Stärken und Schwächen</h3><div class="st-l">` + ts.map(t => { const [c, l] = lab(t);
+    return `<button class="st-r" data-tp="${esc(t.tp)}"><span class="st-n"><b>${esc(t.name)}</b><small>Fragen ${t.right}/${t.nq} richtig · Karten ${t.known}/${t.nc}</small></span><span class="st-b"><i class="${c}" style="width:${Math.round(t.score * 100)}%"></i></span><span class="st-tag ${c}">${l}</span></button>`; }).join("") + `</div>`;
+  const runs = (T.runs || []).slice().reverse(), days = Object.keys(T.days || {}).sort().reverse();
+  h += `<h3>Verlauf</h3>`;
+  if (!runs.length && !days.length) h += `<p class="best">Noch nichts gemacht. Fang mit „Fragen üben“ oder einem Probetest an.</p>`;
+  else {
+    if (runs.length) h += `<p class="best">Probetests: ${runs.length} · bester ${Math.max(...runs.map(r => r.pct))} % · letzter ${runs[0].pct} %</p><div class="st-h">` + runs.slice(0, 8).map(r => `<div><span>⏱️ Probetest ${new Date(r.d).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" })}, ${new Date(r.d).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</span><b class="${r.pct >= 60 ? "gut" : "sch"}">${r.ok}/${r.n} · ${r.pct} %</b></div>`).join("") + `</div>`;
+    else if ((T.hist || []).length) h += `<p class="best">Frühere Probetests: ${T.hist.join(" %, ")} %</p>`;
+    if (days.length) h += `<div class="st-h">` + days.slice(0, 7).map(k => { const d = T.days[k], p = Math.round(d.ok / d.n * 100); return `<div><span>🎯 ${fmtD(k)}: ${d.n} ${d.n === 1 ? "Frage" : "Fragen"} beantwortet</span><b class="${p >= 60 ? "gut" : "sch"}">${p} % richtig</b></div>`; }).join("") + `</div>`;
+  }
+  $("#stand").innerHTML = h;
+  document.querySelectorAll("#stand .st-r").forEach(b => b.onclick = () => startMc(false, b.dataset.tp));
   show("tt");
 }
 document.querySelectorAll(".nb.bk").forEach(b => b.onclick = home);
@@ -426,10 +481,11 @@ function pickTest() {
   const rest = shuffle(MC.map((_, i) => i).filter(i => !out.includes(i)));
   return shuffle(out.concat(rest.slice(0, 10 - out.length)));
 }
-function startMc(test) {
+function startMc(test, topic) {
   stopTimer();
-  M = { test, list: test ? pickTest() : shuffle(MC.map((_, i) => i)), i: 0, ans: [], end: Date.now() + 600000 };
-  $("#mcTitle").textContent = test ? "Probetest" : "Fragen üben";
+  const pool = MC.map((_, i) => i).filter(i => !topic || MC[i][0] === topic);
+  M = { test, pool, list: test ? pickTest() : shuffle(pool.slice()), i: 0, ans: [], end: Date.now() + 600000 };
+  $("#mcTitle").textContent = test ? "Probetest" : topic ? topic + " üben" : "Fragen üben";
   show("mc"); mcShow();
   if (test) { tick(); timer = setInterval(tick, 1000); } else $("#mcTime").textContent = "";
 }
@@ -440,7 +496,7 @@ function tick() {
   if (!s) mcFinish();
 }
 function mcShow() {
-  if (M.i >= M.list.length) { if (M.test) return mcFinish(); M.list = shuffle(MC.map((_, i) => i)); M.i = 0; }
+  if (M.i >= M.list.length) { if (M.test) return mcFinish(); M.list = shuffle(M.pool.slice()); M.i = 0; }
   const q = MC[M.list[M.i]];
   const ok = M.ans.filter(a => a.ok).length;
   $("#mcInfo").textContent = M.test ? `Frage ${M.i + 1} von ${M.list.length}` : `${q[0]} · ${ok} von ${M.ans.length} richtig`;
@@ -456,7 +512,7 @@ function mcCheck() {
   const sel = [...document.querySelectorAll("#mcO .opt.pick")].map(b => +b.dataset.k).sort((a, b) => a - b);
   const good = q[3].slice().sort((a, b) => a - b);
   const ok = sel.length === good.length && sel.every((v, i) => v === good[i]);
-  M.ans.push({ qi, sel, ok });
+  M.ans.push({ qi, sel, ok }); logAns(qi, ok);
   if (M.test) { M.i++; return mcShow(); }
   M.done = true;
   document.querySelectorAll("#mcO .opt").forEach(b => { const k = +b.dataset.k, r = good.includes(k), p = sel.includes(k);
@@ -471,7 +527,7 @@ $("#rAgain").onclick = () => startMc(true);
 function mcFinish() {
   stopTimer();
   const n = M.list.length, ok = M.ans.filter(a => a.ok).length, pct = Math.round(100 * ok / n);
-  T.hist = (T.hist || []).concat(pct).slice(-30); tsave();
+  T.hist = (T.hist || []).concat(pct).slice(-30); T.runs = (T.runs || []).concat({ d: Date.now(), n, ok, pct }).slice(-30); tsave();
   $("#rEm").textContent = pct >= 80 ? "🏆" : pct >= 60 ? "👍" : "💪";
   $("#rPct").textContent = pct + " %";
   $("#rTxt").textContent = `${ok} von ${n} richtig. ` + (pct >= 80 ? "Super, das sitzt!" : pct >= 60 ? "Gut! Schau dir die falschen unten noch mal an." : "Noch nicht ganz. Geh die Erklärkarten durch und versuch es nochmal.");
