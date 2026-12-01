@@ -209,7 +209,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div class="main ttmenu">
     <button class="ttb" id="goEx"><span class="ic">💡</span><span><b>Erklärkarten</b><small>Die 6 Themen kurz mit Bild, 5 Minuten</small></span></button>
     <button class="ttb" id="goMc"><span class="ic">🎯</span><span><b>Fragen üben</b><small>Ankreuzen (auch mehrere richtig), prüfen, mit Erklärung</small></span></button>
-    <button class="ttb" id="goPt"><span class="ic">⏱️</span><span><b>Probetest: 10 Minuten</b><small>10 Fragen, Zeit läuft, danach Auswertung</small></span></button>
+    <button class="ttb" id="goPt"><span class="ic">⏱️</span><span><b>Probetest: 10 Minuten</b><small>10 Fragen mit Punkten wie im Testat, Zeit läuft</small></span></button>
     <div id="stand"></div>
   </div>
 </section>
@@ -457,7 +457,7 @@ function renderTT() {
   h += `<h3>Verlauf</h3>`;
   if (!runs.length && !days.length) h += `<p class="best">Noch nichts gemacht. Fang mit „Fragen üben“ oder einem Probetest an.</p>`;
   else {
-    if (runs.length) h += `<p class="best">Probetests: ${runs.length} · bester ${Math.max(...runs.map(r => r.pct))} % · letzter ${runs[0].pct} %</p><div class="st-h">` + runs.slice(0, 8).map(r => `<div><span>⏱️ Probetest ${new Date(r.d).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" })}, ${new Date(r.d).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</span><b class="${r.pct >= 60 ? "gut" : "sch"}">${r.ok}/${r.n} · ${r.pct} %</b></div>`).join("") + `</div>`;
+    if (runs.length) h += `<p class="best">Probetests: ${runs.length} · bester ${Math.max(...runs.map(r => r.pct))} % · letzter ${runs[0].pct} %</p><div class="st-h">` + runs.slice(0, 8).map(r => `<div><span>⏱️ Probetest ${new Date(r.d).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" })}, ${new Date(r.d).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</span><b class="${r.pct >= 60 ? "gut" : "sch"}">${r.pm ? r.p + "/" + r.pm + " P." : r.ok + "/" + r.n} · ${r.pct} %</b></div>`).join("") + `</div>`;
     else if ((T.hist || []).length) h += `<p class="best">Frühere Probetests: ${T.hist.join(" %, ")} %</p>`;
     if (days.length) h += `<div class="st-h">` + days.slice(0, 7).map(k => { const d = T.days[k], p = Math.round(d.ok / d.n * 100); return `<div><span>🎯 ${fmtD(k)}: ${d.n} ${d.n === 1 ? "Frage" : "Fragen"} beantwortet</span><b class="${p >= 60 ? "gut" : "sch"}">${p} % richtig</b></div>`; }).join("") + `</div>`;
   }
@@ -502,29 +502,33 @@ function tick() {
   $("#mcTime").className = s < 60 ? "warn" : "";
   if (!s) mcFinish();
 }
+// Punkte wie im Testat (01.12.): je richtig angekreuzt +1, je falsch angekreuzt −1, pro Frage nicht unter 0.
+const ptsOf = (q, sel) => Math.max(0, sel.filter(k => q[3].includes(k)).length - sel.filter(k => !q[3].includes(k)).length);
+const PL = n => n === 1 ? "1 Punkt" : n + " Punkte", PV = n => n === 1 ? "1 Punkt" : n + " Punkten";
 function mcShow() {
   if (M.i >= M.list.length) { if (M.test) return mcFinish(); M.list = shuffle(M.pool.slice()); M.i = 0; }
   const q = MC[M.list[M.i]];
   const ok = M.ans.filter(a => a.ok).length;
   $("#mcInfo").textContent = M.test ? `Frage ${M.i + 1} von ${M.list.length}` : `${q[0]} · ${ok} von ${M.ans.length} richtig`;
-  $("#mcQ").innerHTML = esc(q[1]) + '<small class="mch">Eine oder mehrere Antworten sind richtig.</small>';
+  $("#mcQ").innerHTML = esc(q[1]) + `<small class="mch"><b>${PL(q[3].length)}</b> · richtig angekreuzt +1, falsch angekreuzt −1</small>`;
   const order = shuffle(q[2].map((_, k) => k));
   $("#mcO").innerHTML = order.map(k => `<button class="opt" data-k="${k}"><span class="box"></span>${esc(q[2][k])}</button>`).join("");
   $("#mcW").innerHTML = ""; M.done = false;
-  $("#mcNext").textContent = M.test ? "Weiter" : "Prüfen"; $("#mcNext").style.display = ""; $("#mcNext").disabled = true;
-  document.querySelectorAll("#mcO .opt").forEach(b => b.onclick = () => { if (M.done) return; b.classList.toggle("pick"); $("#mcNext").disabled = !document.querySelector("#mcO .opt.pick"); });
+  $("#mcNext").textContent = M.test ? "Weiter" : "Prüfen"; $("#mcNext").style.display = ""; $("#mcNext").disabled = !M.test;
+  document.querySelectorAll("#mcO .opt").forEach(b => b.onclick = () => { if (M.done) return; b.classList.toggle("pick"); $("#mcNext").disabled = !M.test && !document.querySelector("#mcO .opt.pick"); });
 }
 function mcCheck() {
   const qi = M.list[M.i], q = MC[qi];
   const sel = [...document.querySelectorAll("#mcO .opt.pick")].map(b => +b.dataset.k).sort((a, b) => a - b);
   const good = q[3].slice().sort((a, b) => a - b);
   const ok = sel.length === good.length && sel.every((v, i) => v === good[i]);
-  M.ans.push({ qi, sel, ok }); logAns(qi, ok);
+  const p = ptsOf(q, sel);
+  M.ans.push({ qi, sel, ok, p }); logAns(qi, ok);
   if (M.test) { M.i++; return mcShow(); }
   M.done = true;
   document.querySelectorAll("#mcO .opt").forEach(b => { const k = +b.dataset.k, r = good.includes(k), p = sel.includes(k);
     if (r) b.classList.add(p ? "ok" : "miss"); else if (p) b.classList.add("no"); });
-  $("#mcW").innerHTML = `<div class="why">${ok ? "✅ Richtig! " : "❌ Nicht ganz. Grün = richtig, gestrichelt = hättest du auch ankreuzen müssen. "}${esc(q[4])}</div>`;
+  $("#mcW").innerHTML = `<div class="why">${ok ? "✅ Richtig! " : "❌ Nicht ganz. Grün = richtig, gestrichelt = hättest du auch ankreuzen müssen. "}<b>${p} von ${PV(good.length)}.</b> ${esc(q[4])}</div>`;
   $("#mcNext").textContent = "Weiter";
 }
 $("#mcNext").onclick = () => { if (M.done) { M.i++; mcShow(); } else mcCheck(); };
@@ -533,13 +537,14 @@ $("#goPt").onclick = () => startMc(true);
 $("#rAgain").onclick = () => startMc(true);
 function mcFinish() {
   stopTimer();
-  const n = M.list.length, ok = M.ans.filter(a => a.ok).length, pct = Math.round(100 * ok / n);
-  T.hist = (T.hist || []).concat(pct).slice(-30); T.runs = (T.runs || []).concat({ d: Date.now(), n, ok, pct }).slice(-30); tsave();
+  const n = M.list.length, ok = M.ans.filter(a => a.ok).length;
+  const pm = M.list.reduce((a, qi) => a + MC[qi][3].length, 0), p = M.ans.reduce((a, x) => a + (x.p || 0), 0), pct = Math.round(100 * p / pm);
+  T.hist = (T.hist || []).concat(pct).slice(-30); T.runs = (T.runs || []).concat({ d: Date.now(), n, ok, p, pm, pct }).slice(-30); tsave();
   $("#rEm").textContent = pct >= 80 ? "🏆" : pct >= 60 ? "👍" : "💪";
   $("#rPct").textContent = pct + " %";
-  $("#rTxt").textContent = `${ok} von ${n} richtig. ` + (pct >= 80 ? "Super, das sitzt!" : pct >= 60 ? "Gut! Schau dir die falschen unten noch mal an." : "Noch nicht ganz. Geh die Erklärkarten durch und versuch es nochmal.");
+  $("#rTxt").textContent = `${p} von ${pm} Punkten · ${ok} von ${n} Fragen ganz richtig. ` + (pct >= 80 ? "Super, das sitzt!" : pct >= 60 ? "Gut! Schau dir die falschen unten noch mal an." : "Noch nicht ganz. Geh die Erklärkarten durch und versuch es nochmal.");
   const wrong = M.list.map(qi => ({ qi, a: M.ans.find(x => x.qi === qi) })).filter(x => !x.a || !x.a.ok);
-  $("#rList").innerHTML = wrong.length ? "<b>Das solltest du dir noch anschauen:</b>" + wrong.map(w => { const q = MC[w.qi]; const J = ks => ks.map(k => esc(q[2][k])).join(", ") || "nichts"; return `<div>${esc(q[1])}<small>${w.a ? "Deine Antwort: " + J(w.a.sel) + " · " : "Nicht beantwortet · "}Richtig: <b>${J(q[3])}</b></small></div>`; }).join("") : "";
+  $("#rList").innerHTML = wrong.length ? "<b>Das solltest du dir noch anschauen:</b>" + wrong.map(w => { const q = MC[w.qi]; const J = ks => ks.map(k => esc(q[2][k])).join(", ") || "nichts"; return `<div>${esc(q[1])}<small>${(w.a ? w.a.p : 0) + " von " + PV(q[3].length) + " · "}${w.a ? (w.a.sel.length ? "Deine Antwort: " + J(w.a.sel) : "Nichts angekreuzt") + " · " : "Nicht beantwortet · "}Richtig: <b>${J(q[3])}</b></small></div>`; }).join("") : "";
   show("res");
 }
 
