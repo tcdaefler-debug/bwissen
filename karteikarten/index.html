@@ -496,12 +496,18 @@ $("#exNext").onclick = () => { if (exI < EX.length - 1) { exI++; renderEx(); } e
 
 let M = null, timer = null;
 function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+// 01.12.: weniger Wiederholungen. T.pu zählt, wie oft jede Frage im Probetest kam; es kommen immer die
+// seltensten dran (erst alle Fragen einmal, dann von vorn), dabei jedes Thema mindestens einmal.
 function pickTest() {
-  const by = {}; MC.forEach((q, i) => (by[q[0]] = by[q[0]] || []).push(i));
-  const topics = shuffle(Object.keys(by)); const out = [];
-  topics.forEach(t => out.push(shuffle(by[t].slice())[0]));
-  const rest = shuffle(MC.map((_, i) => i).filter(i => !out.includes(i)));
-  return shuffle(out.concat(rest.slice(0, 10 - out.length)));
+  const U = T.pu || {}, use = i => U[i] || 0;
+  const order = shuffle(MC.map((_, i) => i)).sort((a, b) => use(a) - use(b));
+  const out = [];
+  shuffle([...new Set(MC.map(q => q[0]))]).forEach(t => { const i = order.find(k => MC[k][0] === t); if (i !== undefined) out.push(i); });
+  out.sort((a, b) => use(b) - use(a)); while (out.length > 10) out.shift();
+  const rest = order.filter(i => !out.includes(i));
+  const list = shuffle(out.concat(rest.slice(0, 10 - out.length)));
+  T.pu = U; list.forEach(i => U[i] = use(i) + 1); tsave();
+  return list;
 }
 function startMc(test, topic) {
   stopTimer();
